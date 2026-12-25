@@ -1,6 +1,6 @@
 // __VERSION__ and __ASSETS__ are filled in by scripts/postbuild.js
-const CACHE = 'klarflow-776bcda358'
-const ASSETS = ["./","./things-3-alternative-windows.html","./offline-daily-planner.html","./time-blocking-app.html","./adhd-friendly-planner.html","./gdpr-safe-productivity-app.html","./theme.js","./manifest.json","./icon.svg","./assets/index-DH2H_lgN.js","./assets/index-aElVlqdK.css"]
+const CACHE = 'klarflow-00b8bc6f14'
+const ASSETS = ["./","./things-3-alternative-windows.html","./offline-daily-planner.html","./time-blocking-app.html","./adhd-friendly-planner.html","./gdpr-safe-productivity-app.html","./theme.js","./manifest.json","./icon.svg","./assets/index-CWaNyjTi.js","./assets/index-D8TRwijj.css"]
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()))
