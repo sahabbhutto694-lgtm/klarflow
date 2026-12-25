@@ -1,0 +1,18 @@
+{
+  "name": "KlarFlow \u2014 Daily Focus & Time-Blocking",
+  "short_name": "KlarFlow",
+  "id": "/klarflow/",
+  "start_url": "/klarflow/",
+  "scope": "/klarflow/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/klarflow/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
