@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/inter'
+// Inter via system stack; no webfont download keeps the app fully offline and GDPR-clean.
 import './index.css'
 import App from './App.jsx'
 
