@@ -1,18 +1,1 @@
-{
-  "name": "KlarFlow \u2014 Daily Focus & Time-Blocking",
-  "short_name": "KlarFlow",
-  "id": "/klarflow/",
-  "start_url": "/klarflow/",
-  "scope": "/klarflow/",
-  "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563EB",
-  "icons": [
-    {
-      "src": "/klarflow/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
-}
+{"background_color":"#F7F8FA","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"./icon.svg","type":"image/svg+xml"}],"id":"./","name":"KlarFlow — Daily Focus & Time-Blocking","scope":"./","short_name":"KlarFlow","start_url":"./","theme_color":"#2563EB"}

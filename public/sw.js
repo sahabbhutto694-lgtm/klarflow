@@ -15,9 +15,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== location.origin) return
   if (request.mode === 'navigate') {
-    // Network first so updates arrive; cached page or app shell when offline.
     e.respondWith(fetch(request).catch(async () =>
-      (await caches.match(url.pathname, { ignoreVary: true })) || caches.match('/klarflow/', { ignoreVary: true })))
+      (await caches.match(request, { ignoreVary: true })) || caches.match(self.registration.scope, { ignoreVary: true })))
     return
   }
   e.respondWith(caches.match(request, { ignoreVary: true }).then((hit) => hit || fetch(request)))
