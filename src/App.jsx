@@ -8,7 +8,7 @@ import {
 import {
   CURRENCIES, DURATIONS, PROJECTS, PROJECT_COLORS, activeTop3, autoSchedule, clock, dayKey,
   emptyWorkspace, extractActions, fmtMin, isToday, lastDays, money, parseBrainDump, parseLine,
-  sanitize, uid, useWorkspace,
+  sanitize, schedulePreview, uid, useWorkspace,
 } from './lib/store.js'
 import { PRESETS, useTimer } from './lib/timer.js'
 import * as audio from './lib/audio.js'
@@ -402,24 +402,32 @@ function TimelineView({ ws, actions, setModal, now, today }) {
             </div>
           ))}
           {nowMin >= START && nowMin <= END && (
-            <div className="absolute inset-x-0 z-10 border-t-2 border-red-500" style={{ top: (nowMin - START) * PX }}>
-              <span className="num absolute -top-2.5 right-3 rounded bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{clock(nowMin)}</span>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 z-[1] border-t-2 border-red-500/60" style={{ top: (nowMin - START) * PX }}>
+              <span className="num absolute -top-2.5 right-3 rounded bg-red-500/80 px-1.5 py-0.5 text-[10px] font-bold text-white">{clock(nowMin)}</span>
             </div>
           )}
           {breaks.map((b, i) => (
-            <div key={i} className="hatch absolute left-16 right-3 flex items-center rounded-lg px-3 text-xs font-medium text-ink2 dark:text-slate-400"
+            <div key={i} className="hatch absolute left-16 right-3 z-[2] flex items-center rounded-lg px-3 text-xs font-medium text-ink2 dark:text-slate-400"
               style={{ top: (b.startMin - START) * PX + 2, height: Math.max(18, b.duration * PX - 4) }}>
               {b.label} · <span className="num ml-1">{fmtMin(b.duration)}</span>
             </div>
           ))}
-          {scheduled.map((t) => (
+          {scheduled.map((t) => {
+            const compact = t.duration <= 30
+            return (
             <button key={t.id} onClick={() => actions.focus(t.id)}
-              className="absolute left-16 right-3 overflow-hidden rounded-xl border border-hairline bg-white px-3 py-2 text-left transition hover:border-cobalt dark:border-white/10 dark:bg-elevated"
+              className={`absolute left-16 right-3 z-[2] overflow-hidden rounded-xl border border-hairline bg-white px-3 text-left transition hover:border-cobalt dark:border-white/10 dark:bg-elevated ${compact ? 'flex items-center gap-2 py-1' : 'py-2'}`}
               style={{ top: (t.startMin - START) * PX + 2, height: Math.max(34, t.duration * PX - 4), borderLeft: `3px solid ${PROJECT_COLORS[t.project]}` }}>
-              <span className="block truncate text-sm font-semibold">{t.title}</span>
-              <span className="num block text-xs text-ink2 dark:text-slate-400">{clock(t.startMin)}–{clock(t.startMin + t.duration)} · {fmtMin(t.duration)}{t.client ? ` · ${t.client}` : ''}</span>
+              {compact ? <>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t.title}</span>
+                <span className="num shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-ink2 dark:bg-white/10 dark:text-slate-300">{clock(t.startMin)} · {fmtMin(t.duration)}</span>
+              </> : <>
+                <span className="block truncate text-sm font-semibold">{t.title}</span>
+                <span className="num block text-xs text-ink2 dark:text-slate-400">{clock(t.startMin)}–{clock(t.startMin + t.duration)} · {fmtMin(t.duration)}{t.client ? ` · ${t.client}` : ''}</span>
+              </>}
             </button>
-          ))}
+            )
+          })}
           {scheduled.length === 0 && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="muted">Nothing blocked yet today.</p>
@@ -539,7 +547,7 @@ function NotesView({ ws, update, actions, setToast, go, settings }) {
           <textarea className="field mt-3 min-h-[340px] w-full resize-y leading-relaxed" value={ws.meetingNotes}
             onChange={(e) => update(() => ({ meetingNotes: e.target.value }))}
             placeholder={'Paste meeting notes here…\nTODO: Send proposal by Friday\n- [ ] Review contract 30m @Acme'} aria-label="Meeting notes" />
-          <p className="muted mt-2">Lines with TODO:, Action:, - [ ], action verbs or dates are picked up automatically.</p>
+          <p className="muted mt-2">Lines with TODO:, Action:, - [ ], a direct instruction, or a named owner with a task are picked up. General discussion is ignored.</p>
         </section>
         <section className="card">
           <h2 className="h2 flex items-center gap-2"><ListChecks size={17} strokeWidth={1.75} className="text-cobalt" />Extracted actions
@@ -595,16 +603,15 @@ function BrainDumpModal({ onClose, ws, update, makeTask, setToast, go }) {
         Overload warning: {fmtMin(plan.total)} exceeds your {fmtMin(ws.capacity)} daily capacity. Consider moving something out.</p>}
       {items.length > 0 && (
         <ul className="mt-4 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-          {plan.placed.map((p, i) => (
+          {schedulePreview(plan).map((p, i) => p.kind === 'task' ? (
             <li key={i} className="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-white/5">
               <span className="num font-semibold text-cobalt">{clock(p.startMin)}</span>
               <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>
               <span className="num text-ink2 dark:text-slate-400">{fmtMin(p.duration)}{p.client ? ` · @${p.client}` : ''}</span>
             </li>
-          ))}
-          {plan.breaks.map((b, i) => (
-            <li key={`b${i}`} className="hatch flex items-center gap-3 rounded-lg px-3 py-1.5 text-xs text-ink2 dark:text-slate-400">
-              <span className="num">{clock(b.startMin)}</span>{b.label} · <span className="num">{fmtMin(b.duration)}</span>
+          ) : (
+            <li key={i} className="hatch flex items-center gap-3 rounded-lg px-3 py-1.5 text-xs text-ink2 dark:text-slate-400">
+              <span className="num">{clock(p.startMin)}</span>{p.label} · <span className="num">{fmtMin(p.duration)}</span>
             </li>
           ))}
         </ul>

@@ -148,7 +148,16 @@ export function autoSchedule(items, startMin, capacity) {
   })
   return { placed, breaks, total, endMin: cursor, overload: total > capacity }
 }
-const ACTION_VERBS = /\b(send|follow up|review|prepare|call|email|fix|deadline|book|write|draft|check|update|schedule|pay|invoice|deliver|finish|create|design|test|ship|ask|confirm|order|upload|share)\b/i
+export const schedulePreview = (plan) => [
+  ...plan.placed.map((p) => ({ ...p, kind: 'task' })),
+  ...plan.breaks.map((b) => ({ ...b, kind: 'break' })),
+].sort((a, b) => a.startMin - b.startMin)
+const VERB = '(?:send|follow up|review|prepare|call|email|fix|book|write|draft|check|update|schedule|pay|invoice|deliver|finish|create|design|test|ship|ask|confirm|order|upload|share)'
+const ACTION_VERBS = new RegExp(`\\b${VERB}\\b`, 'i')
+const IMPERATIVE = new RegExp(`^(?:please\\s+)?${VERB}\\b`, 'i')
+// Clear assignee: "Anna will share…", "Jonas to review…", "@Anna send…", "Assigned to Anna: …"
+const ASSIGNEE = new RegExp(`^(?:@?[A-Z][\\p{L}'-]+(?:\\s+[A-Z][\\p{L}'-]+)?\\s+(?:will|to|needs to|should|must)\\s+(?:\\w+\\s+){0,2}?${VERB}\\b|@[\\p{L}\\p{N}_-]+\\s+(?:please\\s+)?${VERB}\\b|(?:assigned to|owner)\\s*:\\s*\\S+.*\\b${VERB}\\b)`, 'iu')
+const DISCUSSION = /^(we|the team|everyone|it was|there was)\b[^.]*\b(agreed|discussed|decided|noted|talked|mentioned|felt|thought)\b/i
 const DATE_HINT = /\b(by|before|until|on)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week|\d{1,2}[./-]\d{1,2}([./-]\d{2,4})?)\b/i
 export function extractActions(text) {
   const out = []
@@ -156,8 +165,14 @@ export function extractActions(text) {
     const line = raw.trim()
     if (!line) continue
     const explicit = /^(todo|action|next step|aufgabe)\s*:/i.test(line) || /^[-*]\s*\[ \]/.test(line)
-    const cleaned = line.replace(/^(todo|action|next step|aufgabe)\s*:\s*/i, '')
-    if (explicit || ACTION_VERBS.test(line) || DATE_HINT.test(line)) {
+    const cleaned = line.replace(/^(todo|action|next step|aufgabe)\s*:\s*/i, '').replace(/^[-*]\s*\[ \]\s*/, '')
+    // General discussion/summary sentences are ignored unless they carry an
+    // explicit marker, start as a direct instruction, or name a clear
+    // assignee together with an action verb / deadline.
+    const actionable = explicit
+      || (!DISCUSSION.test(line) && (IMPERATIVE.test(line) || ASSIGNEE.test(line)
+        || (DATE_HINT.test(line) && ACTION_VERBS.test(line) && ASSIGNEE.test(line))))
+    if (actionable) {
       const parsed = parseLine(cleaned)
       if (parsed && parsed.title.length > 3) out.push({ ...parsed, due: (line.match(DATE_HINT) || [])[0] || '' })
     }
